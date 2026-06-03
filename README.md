@@ -182,7 +182,9 @@ Catatan:
 docker compose up --build -d
 ```
 
-Kalau broker MQTT kamu berjalan di host yang sama, jalankan dengan konfigurasi EMQX:
+Setelah container aktif, konfigurasi broker MQTT bisa diubah dari halaman admin dan akan disimpan ke SQLite.
+
+Kalau kamu ingin seed konfigurasi awal dari environment saat startup pertama:
 
 ```bash
 MQTT_HOST=host.docker.internal MQTT_PORT=1883 MQTT_USERNAME=admin MQTT_PASSWORD=admin docker compose up --build -d
@@ -219,8 +221,9 @@ docker compose down -v
 
 Catatan:
 - SQLite disimpan persisten di volume `iotpond-data`
-- Compose ini tidak membuat broker MQTT sendiri; aplikasi langsung terhubung ke broker eksternal melalui `MQTT_HOST` dan `MQTT_PORT`
-- Default `MQTT_HOST` pada Docker adalah `host.docker.internal`, cocok jika EMQX dipublish ke host machine yang sama
+- Compose ini tidak membuat broker MQTT sendiri; aplikasi langsung terhubung ke broker eksternal
+- Konfigurasi MQTT utama dikelola dari panel admin dan disimpan di database
+- Environment `MQTT_*` hanya dipakai sebagai nilai awal atau override jika `MQTT_FORCE_CONFIG=true`
 
 ## Route Penting
 

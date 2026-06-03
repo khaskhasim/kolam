@@ -16,7 +16,7 @@ services:
       PORT: 3000
       ADMIN_USERNAME: admin
       ADMIN_PASSWORD: admin123
-      MQTT_HOST: ${MQTT_HOST:-host.docker.internal}
+      MQTT_HOST: ${MQTT_HOST:-}
       MQTT_PORT: ${MQTT_PORT:-1883}
       MQTT_USERNAME: ${MQTT_USERNAME:-}
       MQTT_PASSWORD: ${MQTT_PASSWORD:-}

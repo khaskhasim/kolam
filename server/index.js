@@ -650,12 +650,17 @@ function start() {
 
     // 5. Start HTTP
     server.listen(PORT, () => {
+        const mqttConfig = mqtt.getConfig();
+        const mqttTarget = mqttConfig.host
+            ? `${mqttConfig.host}:${mqttConfig.port}`
+            : 'belum dikonfigurasi';
+
         console.log('');
         console.log('═══════════════════════════════════════════');
         console.log('   🐟 iotPond Server Started');
         console.log('═══════════════════════════════════════════');
         console.log(`   🌐 HTTP:   http://localhost:${PORT}`);
-        console.log(`   📡 MQTT:   203.175.127.139:1883`);
+        console.log(`   📡 MQTT:   ${mqttTarget}`);
         console.log(`   🔌 WS:     ws://localhost:${PORT}/ws`);
         console.log('═══════════════════════════════════════════');
         console.log('');

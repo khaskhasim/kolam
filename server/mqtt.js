@@ -33,10 +33,10 @@ function getEnvSubscriptions() {
 
 // Konfigurasi MQTT
 const MQTT_CONFIG = {
-    host: process.env.MQTT_HOST || '203.175.127.139',
+    host: process.env.MQTT_HOST || '',
     port: getEnvNumber('MQTT_PORT', 1883),
-    username: process.env.MQTT_USERNAME ?? 'admin',
-    password: process.env.MQTT_PASSWORD ?? 'admin',
+    username: process.env.MQTT_USERNAME ?? '',
+    password: process.env.MQTT_PASSWORD ?? '',
     clientId: process.env.MQTT_CLIENT_ID || ('iotpond_server_' + Math.random().toString(16).substr(2, 8)),
     clean: getEnvBoolean('MQTT_CLEAN', true),
     connectTimeout: getEnvNumber('MQTT_CONNECT_TIMEOUT', 5000),
@@ -117,6 +117,13 @@ function ensurePersistedConfigLoaded() {
 
 function connect() {
     ensurePersistedConfigLoaded();
+
+    if (!MQTT_CONFIG.host || !String(MQTT_CONFIG.host).trim()) {
+        connectionState = 'disconnected';
+        lastError = 'MQTT host belum dikonfigurasi';
+        console.log('⚠️ MQTT belum dikonfigurasi. Atur host dan kredensial dari panel admin.');
+        return;
+    }
 
     if (client) {
         client.removeAllListeners();
