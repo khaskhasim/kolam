@@ -175,7 +175,6 @@ Catatan:
 
 - [Dockerfile](./Dockerfile)
 - [docker-compose.yml](./docker-compose.yml)
-- [docker/mosquitto.conf](./docker/mosquitto.conf)
 
 ### Build dan run
 
@@ -183,10 +182,21 @@ Catatan:
 docker compose up --build -d
 ```
 
+Kalau broker MQTT kamu berjalan di host yang sama, jalankan dengan konfigurasi EMQX:
+
+```bash
+MQTT_HOST=host.docker.internal MQTT_PORT=1883 MQTT_USERNAME=admin MQTT_PASSWORD=admin docker compose up --build -d
+```
+
+Kalau EMQX kamu ada di host atau IP lain, ganti `MQTT_HOST` sesuai alamat broker:
+
+```bash
+MQTT_HOST=203.175.127.139 MQTT_PORT=1883 MQTT_USERNAME=admin MQTT_PASSWORD=admin docker compose up --build -d
+```
+
 ### Akses service
 
-- Web app: `http://localhost:3000`
-- MQTT broker: `localhost:1883`
+- Web app: `http://localhost:${WEB_PORT:-3000}`
 
 ### Cek status
 
@@ -209,7 +219,8 @@ docker compose down -v
 
 Catatan:
 - SQLite disimpan persisten di volume `iotpond-data`
-- data broker Mosquitto disimpan di volume `mosquitto-data`
+- Compose ini tidak membuat broker MQTT sendiri; aplikasi langsung terhubung ke broker eksternal melalui `MQTT_HOST` dan `MQTT_PORT`
+- Default `MQTT_HOST` pada Docker adalah `host.docker.internal`, cocok jika EMQX dipublish ke host machine yang sama
 
 ## Route Penting
 
