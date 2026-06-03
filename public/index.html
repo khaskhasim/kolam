@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iotPond — Smart Pond Monitoring System</title>
+  <script>
+    (function () {
+      try {
+        const storedTheme = localStorage.getItem('iotpond-theme');
+        const resolvedTheme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', resolvedTheme);
+        document.documentElement.style.colorScheme = resolvedTheme;
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="app-layout">
+  <!-- ===== MAIN WRAPPER ===== -->
+  <div class="main-wrapper dashboard-shell">
+
+    <!-- ===== HEADER ===== -->
+    <header class="header fade-in" role="banner">
+      <div class="header-left">
+        <div class="header-brand">
+          <div class="header-brand-icon">🐟</div>
+          <div class="header-brand-copy">
+            <div class="header-brand-title">iotPond</div>
+            <div class="header-brand-subtitle">Dashboard Monitoring</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="live-clock">
+          <span class="time" id="liveClock">00:00:00</span> WIB
+        </div>
+      </div>
+
+        <div class="header-right">
+          <button class="icon-btn theme-toggle-btn" id="themeToggle" type="button" aria-label="Ganti tema">
+            <span class="theme-toggle-icon" id="themeToggleIcon">🌙</span>
+            <span class="theme-toggle-label" id="themeToggleLabel">Mode Gelap</span>
+          </button>
+
+          <div class="conn-status-group" id="connStatus">
+            <div class="conn-status mqtt" id="mqttStatusBadge">
+              <div class="conn-dot"></div>
+              MQTT Terhubung
+            </div>
+          </div>
+
+        <div class="device-id" id="deviceIdDisplay" title="Klik untuk menyalin" role="button" tabindex="0">
+          KOLAM-001
+        </div>
+
+        <div class="dropdown-wrapper">
+          <div class="icon-btn" id="notifToggle" aria-label="Notifikasi" role="button" tabindex="0">
+            🔔
+            <span class="badge" id="notifBadge">4</span>
+          </div>
+          <div class="dropdown-menu notif-dropdown" id="notifDropdown">
+            <div class="notif-header">Notifikasi Terbaru</div>
+            <div class="notif-item high">
+              <div class="notif-icon">🔺</div>
+              <div>
+                <div class="notif-msg">pH di atas batas normal</div>
+                <div class="notif-time">12 menit lalu</div>
+              </div>
+            </div>
+            <div class="notif-item low">
+              <div class="notif-icon">🔻</div>
+              <div>
+                <div class="notif-msg">TDS di bawah batas minimum</div>
+                <div class="notif-time">28 menit lalu</div>
+              </div>
+            </div>
+            <div class="notif-item high">
+              <div class="notif-icon">🔺</div>
+              <div>
+                <div class="notif-msg">Suhu air terlalu tinggi</div>
+                <div class="notif-time">45 menit lalu</div>
+              </div>
+            </div>
+            <div class="notif-item low">
+              <div class="notif-icon">🔻</div>
+              <div>
+                <div class="notif-msg">pH di bawah batas normal</div>
+                <div class="notif-time">1 jam lalu</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- ===== CONTENT ===== -->
+    <main class="content" role="main">
+
+      <!-- SECTION A: SENSOR CARDS -->
+      <div class="sensor-grid fade-in fade-in-1">
+
+        <!-- pH Card -->
+        <div class="sensor-card ph" role="region" aria-label="Sensor pH">
+          <div class="card-top">
+            <div class="sensor-icon-wrap">⚗️</div>
+            <div class="status-badge normal" id="phStatus">
+              <div class="pulse-dot"></div>Normal
+            </div>
+          </div>
+          <div class="sensor-label">Tingkat Keasaman (pH)</div>
+          <div class="sensor-value-wrap">
+            <div class="sensor-value" id="phValue">7.12</div>
+          </div>
+          <div class="sparkline-wrap">
+            <svg width="100%" height="36" viewBox="0 0 200 36" preserveAspectRatio="none" id="phSparkline">
+              <defs>
+                <linearGradient id="phGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-purple)" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="var(--accent-purple)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="range-text">Rentang normal: <span>6.5 – 8.5</span></div>
+          <div class="last-updated"><div class="dot"></div><span id="phTime">3 detik lalu</span></div>
+        </div>
+
+        <!-- TDS Card -->
+        <div class="sensor-card tds" role="region" aria-label="Sensor TDS">
+          <div class="card-top">
+            <div class="sensor-icon-wrap">💧</div>
+            <div class="status-badge normal" id="tdsStatus">
+              <div class="pulse-dot"></div>Normal
+            </div>
+          </div>
+          <div class="sensor-label">Total Dissolved Solids</div>
+          <div class="sensor-value-wrap">
+            <div class="sensor-value" id="tdsValue">342</div>
+            <div class="sensor-unit">ppm</div>
+          </div>
+          <div class="sparkline-wrap">
+            <svg width="100%" height="36" viewBox="0 0 200 36" preserveAspectRatio="none" id="tdsSparkline">
+              <defs>
+                <linearGradient id="tdsGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="var(--accent-cyan)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="range-text">Rentang normal: <span>100 – 800 ppm</span></div>
+          <div class="last-updated"><div class="dot"></div><span id="tdsTime">3 detik lalu</span></div>
+        </div>
+
+        <!-- Suhu Card -->
+        <div class="sensor-card suhu" role="region" aria-label="Sensor Suhu">
+          <div class="card-top">
+            <div class="sensor-icon-wrap">🌡️</div>
+            <div class="status-badge normal" id="suhuStatus">
+              <div class="pulse-dot"></div>Normal
+            </div>
+          </div>
+          <div class="sensor-label">Suhu Air</div>
+          <div class="sensor-value-wrap">
+            <div class="sensor-value" id="suhuValue">28.4</div>
+            <div class="sensor-unit">°C</div>
+          </div>
+          <div class="sparkline-wrap">
+            <svg width="100%" height="36" viewBox="0 0 200 36" preserveAspectRatio="none" id="suhuSparkline">
+              <defs>
+                <linearGradient id="suhuGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent-orange)" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="var(--accent-orange)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="range-text">Rentang normal: <span>20 – 35°C</span></div>
+          <div class="last-updated"><div class="dot"></div><span id="suhuTime">3 detik lalu</span></div>
+        </div>
+      </div>
+
+      <!-- SECTION B: CHART & STATS -->
+      <div class="chart-stats-row fade-in fade-in-2">
+
+        <!-- Chart Panel -->
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div class="panel-title">📊 Tren Data Sensor</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+              <div class="btn-group" id="paramBtns">
+                <button class="btn-toggle ph-active" type="button" data-param="ph">pH</button>
+                <button class="btn-toggle" type="button" data-param="tds">TDS</button>
+                <button class="btn-toggle" type="button" data-param="suhu">Suhu</button>
+              </div>
+              <div class="btn-group" id="rangeBtns">
+                <button class="btn-toggle" type="button" data-range="5m">5M</button>
+                <button class="btn-toggle" type="button" data-range="10m">10M</button>
+                <button class="btn-toggle" type="button" data-range="30m">30M</button>
+                <button class="btn-toggle" type="button" data-range="1j">1J</button>
+                <button class="btn-toggle active" type="button" data-range="24j">24J</button>
+                <button class="btn-toggle" type="button" data-range="1mg">1MG</button>
+                <button class="btn-toggle" type="button" data-range="1bl">1BL</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <svg id="mainChart" viewBox="0 0 700 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafik tren sensor">
+              <defs>
+                <linearGradient id="chartGradPh" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="chartGradTds" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="chartGradSuhu" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+                </linearGradient>
+                <clipPath id="chartClip">
+                  <rect x="50" y="10" width="640" height="230"/>
+                </clipPath>
+              </defs>
+              <!-- Grid and axes will be drawn by JS -->
+              <g id="chartGrid"></g>
+              <g id="chartArea" clip-path="url(#chartClip)"></g>
+              <g id="chartAxes"></g>
+              <g id="chartHoverGroup" style="display:none">
+                <line id="hoverLine" stroke="var(--border-default)" stroke-width="1" stroke-dasharray="4,3"/>
+                <circle id="hoverDot" r="5" fill="white" stroke-width="2"/>
+              </g>
+              <rect x="50" y="10" width="640" height="230" fill="transparent" id="chartOverlay" style="cursor:crosshair"/>
+            </svg>
+            <div class="chart-tooltip" id="chartTooltip">
+              <div class="tooltip-time" id="ttTime"></div>
+              <div class="tooltip-val" id="ttVal"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="stats-panel">
+          <div class="panel-header">
+            <div class="panel-title">📊 Ringkasan Statistik</div>
+          </div>
+
+          <div class="stat-blocks">
+            <div class="stat-block">
+              <div class="stat-block-label">Nilai Saat Ini</div>
+              <div class="stat-block-value" id="statCurrent" style="color:var(--accent-purple)">7.12</div>
+              <div class="stat-block-sub" id="statUnit">pH</div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-block-label">Rata-rata (24J)</div>
+              <div class="stat-block-value" id="statAvg" style="color:var(--text-primary)">7.08</div>
+              <div class="stat-bar-wrap">
+                <div class="stat-bar-track">
+                  <div class="stat-bar-fill" id="statAvgBar" style="width:45%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-block-label">Minimum</div>
+              <div class="stat-block-value" id="statMin" style="color:var(--accent-cyan)">6.81</div>
+              <div class="stat-block-sub" id="statMinTime">02:30 WIB</div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-block-label">Maksimum</div>
+              <div class="stat-block-value" id="statMax" style="color:var(--accent-orange)">7.48</div>
+              <div class="stat-block-sub" id="statMaxTime">14:00 WIB</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION C: TABLE & ALERTS -->
+      <div class="table-alerts-row fade-in fade-in-3">
+
+        <!-- Table Panel -->
+        <div class="table-panel">
+          <div class="panel-header">
+            <div class="panel-title">📋 Data Terbaru</div>
+            <a class="panel-header-link" href="#" id="viewAllDataLink">Lihat Semua →</a>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" aria-label="Data terbaru sensor">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>pH</th>
+                  <th>TDS (ppm)</th>
+                  <th>Suhu (°C)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Alerts Panel -->
+        <div class="alerts-panel">
+          <div class="panel-header">
+            <div class="panel-title">⚠️ Notifikasi</div>
+            <span class="alerts-badge" id="alertsBadge">4 Baru</span>
+          </div>
+          <div class="alert-list" id="alertList">
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      © 2026 iotPond Monitoring System — Smart Pond Water Quality Monitor
+    </footer>
+  </div>
+</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/core.js" defer></script>
+  <script src="/js/api.js" defer></script>
+  <script src="/js/chart.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

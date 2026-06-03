@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — iotPond</title>
+  <script>
+    (function () {
+      try {
+        const storedTheme = localStorage.getItem('iotpond-theme');
+        const resolvedTheme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', resolvedTheme);
+        document.documentElement.style.colorScheme = resolvedTheme;
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">IP</div>
+        <div>
+          <div class="sidebar-title">iotPond</div>
+          <div class="sidebar-subtitle">Admin Console</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="sidebar-link active" href="#overview">Overview</a>
+        <a class="sidebar-link" href="#maintenance">Maintenance</a>
+        <a class="sidebar-link" href="#mqtt">MQTT</a>
+        <a class="sidebar-link" href="#device-form">Provisioning</a>
+        <a class="sidebar-link" href="#device-table">Operations</a>
+      </nav>
+
+    </aside>
+
+    <div class="admin-content">
+      <div class="admin-shell">
+        <header class="admin-header" id="overview">
+          <div class="header-copy">
+            <div class="admin-chip">iotPond Admin Console</div>
+            <h1>Panel Admin</h1>
+            <p class="header-lead">
+              Kelola infrastruktur monitoring kolam, konfigurasi konektivitas MQTT, dan data perangkat dari satu workspace operasional.
+            </p>
+            <p id="sessionInfo" class="session-info">Memuat sesi admin...</p>
+          </div>
+
+          <div class="header-actions">
+            <button id="sidebarToggle" type="button" class="ghost-btn sidebar-toggle">Menu</button>
+            <button id="themeToggle" type="button" class="ghost-btn theme-toggle-btn">
+              <span class="theme-toggle-icon" id="themeToggleIcon">🌙</span>
+              <span class="theme-toggle-label" id="themeToggleLabel">Mode Gelap</span>
+            </button>
+            <a href="/dashboard" class="ghost-btn">Dashboard</a>
+            <button id="refreshButton" type="button" class="ghost-btn">Refresh</button>
+            <button id="logoutButton" type="button" class="danger-btn">Logout</button>
+          </div>
+        </header>
+
+        <section class="summary-grid" id="summaryGrid">
+          <article class="summary-card tone-cyan">
+            <div class="summary-eyebrow">Inventory</div>
+            <div class="summary-label">Total Device</div>
+            <div class="summary-value" id="deviceCount">-</div>
+            <svg class="summary-sparkline" id="deviceSparkline" viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </article>
+          <article class="summary-card tone-green">
+            <div class="summary-eyebrow">Live Fleet</div>
+            <div class="summary-label">Device Aktif</div>
+            <div class="summary-value" id="activeDeviceCount">-</div>
+            <svg class="summary-sparkline" id="activeDeviceSparkline" viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </article>
+          <article class="summary-card tone-blue">
+            <div class="summary-eyebrow">Telemetry</div>
+            <div class="summary-label">Record Sensor</div>
+            <div class="summary-value" id="sensorCount">-</div>
+            <svg class="summary-sparkline" id="sensorSparkline" viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </article>
+          <article class="summary-card tone-amber">
+            <div class="summary-eyebrow">Incident</div>
+            <div class="summary-label">Total Alert</div>
+            <div class="summary-value" id="alertCount">-</div>
+            <svg class="summary-sparkline" id="alertSparkline" viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </article>
+        </section>
+
+        <section class="panel panel-danger" id="maintenance">
+      <div class="panel-head">
+        <div class="panel-copy">
+          <div class="section-kicker">Maintenance</div>
+          <h2>Aksi Sistem</h2>
+          <p class="muted">Gunakan dengan hati-hati karena aksi ini akan mengubah data permanen.</p>
+        </div>
+        <button id="clearAllDataButton" type="button" class="danger-btn">Hapus Semua Data Sensor</button>
+      </div>
+      <div id="systemMeta" class="system-meta"></div>
+        </section>
+
+        <section class="panel panel-network" id="mqtt">
+      <div class="panel-head">
+        <div class="panel-copy">
+          <div class="section-kicker">Connectivity</div>
+          <h2>Konfigurasi MQTT</h2>
+          <p class="muted">Pantau status broker dan perbarui konfigurasi koneksi bila diperlukan.</p>
+        </div>
+        <div id="mqttStatusBadge" class="status-pill offline">Memuat...</div>
+      </div>
+
+      <form id="mqttForm" class="device-form">
+        <label>
+          <span>Host</span>
+          <input id="mqttHostInput" name="host" type="text" required>
+        </label>
+        <label>
+          <span>Port</span>
+          <input id="mqttPortInput" name="port" type="number" step="1" required>
+        </label>
+        <label>
+          <span>Username</span>
+          <input id="mqttUsernameInput" name="username" type="text">
+        </label>
+        <label class="password-field">
+          <span>Password</span>
+          <div class="password-input-wrap">
+            <input id="mqttPasswordInput" name="password" type="password">
+            <button id="toggleMqttPasswordButton" type="button" class="inline-action-btn">Lihat</button>
+          </div>
+        </label>
+        <label>
+          <span>Client ID</span>
+          <input id="mqttClientIdInput" name="clientId" type="text" required>
+        </label>
+        <label>
+          <span>Connect Timeout (ms)</span>
+          <input id="mqttTimeoutInput" name="connectTimeout" type="number" step="1000" required>
+        </label>
+        <label>
+          <span>Reconnect Period (ms)</span>
+          <input id="mqttReconnectInput" name="reconnectPeriod" type="number" step="1000" required>
+        </label>
+        <label class="checkbox-field">
+          <span>Clean Session</span>
+          <input id="mqttCleanInput" name="clean" type="checkbox">
+        </label>
+        <label class="full-span">
+          <span>Subscriptions</span>
+          <textarea id="mqttSubscriptionsInput" name="subscriptions" rows="4" placeholder="Satu topic per baris"></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button id="mqttTestButton" type="button" class="row-btn link">Test Connection</button>
+          <button id="mqttSubmitButton" type="submit" class="ghost-btn">Simpan Konfigurasi MQTT</button>
+        </div>
+      </form>
+
+      <div id="mqttMeta" class="system-meta"></div>
+        </section>
+
+        <section class="panel panel-form" id="device-form">
+      <div class="panel-head">
+        <div class="panel-copy">
+          <div class="section-kicker">Provisioning</div>
+          <h2>Kelola Device</h2>
+          <p class="muted">Tambah device baru atau perbarui konfigurasi ambang sensor.</p>
+        </div>
+      </div>
+
+      <form id="deviceForm" class="device-form">
+        <input type="hidden" id="deviceFormMode" value="create">
+        <input type="hidden" id="editingDeviceId" value="">
+
+        <label>
+          <span>ID Device</span>
+          <input id="deviceIdInput" name="id" type="text" placeholder="mis. KOLAM-004" required>
+        </label>
+        <label>
+          <span>Nama Device</span>
+          <input id="deviceNameInput" name="name" type="text" placeholder="Nama kolam / device" required>
+        </label>
+        <label>
+          <span>pH Min</span>
+          <input id="phMinInput" name="ph_min" type="number" step="0.1" required>
+        </label>
+        <label>
+          <span>pH Max</span>
+          <input id="phMaxInput" name="ph_max" type="number" step="0.1" required>
+        </label>
+        <label>
+          <span>TDS Min</span>
+          <input id="tdsMinInput" name="tds_min" type="number" step="1" required>
+        </label>
+        <label>
+          <span>TDS Max</span>
+          <input id="tdsMaxInput" name="tds_max" type="number" step="1" required>
+        </label>
+        <label>
+          <span>Suhu Min</span>
+          <input id="tempMinInput" name="temp_min" type="number" step="0.1" required>
+        </label>
+        <label>
+          <span>Suhu Max</span>
+          <input id="tempMaxInput" name="temp_max" type="number" step="0.1" required>
+        </label>
+
+        <div class="form-actions">
+          <button id="deviceSubmitButton" type="submit" class="ghost-btn">Tambah Device</button>
+          <button id="deviceCancelButton" type="button" class="row-btn">Batal Edit</button>
+        </div>
+      </form>
+        </section>
+
+        <section class="panel panel-table" id="device-table">
+      <div class="panel-head">
+        <div class="panel-copy">
+          <div class="section-kicker">Operations</div>
+          <h2>Daftar Device</h2>
+          <p class="muted">Ringkasan device beserta aksi admin per perangkat.</p>
+        </div>
+      </div>
+
+      <div id="flashMessage" class="flash-message" aria-live="polite"></div>
+
+      <div class="toolbar">
+        <label class="toolbar-field search-field">
+          <span>Cari</span>
+          <input id="searchInput" type="search" placeholder="Cari ID atau nama device">
+        </label>
+
+        <label class="toolbar-field">
+          <span>Status</span>
+          <select id="statusFilter">
+            <option value="all">Semua</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+          </select>
+        </label>
+
+        <label class="toolbar-field">
+          <span>Per Halaman</span>
+          <select id="pageSizeSelect">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="device-table">
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Status</th>
+              <th>Last Seen</th>
+              <th>Record Sensor</th>
+              <th>Alert</th>
+              <th>Data Terakhir</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="deviceTableBody">
+            <tr>
+              <td colspan="7" class="empty-cell">Memuat data device...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <button id="prevPageButton" type="button" class="row-btn">Sebelumnya</button>
+        <div id="paginationInfo" class="muted">Halaman 1 dari 1</div>
+        <button id="nextPageButton" type="button" class="row-btn">Berikutnya</button>
+      </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+  <div class="modal-backdrop" id="confirmModalBackdrop" hidden>
+    <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="confirm-kicker">Konfirmasi Aksi</div>
+      <h3 id="confirmModalTitle">Yakin ingin melanjutkan?</h3>
+      <p id="confirmModalMessage" class="confirm-message">Aksi ini akan mengubah data sistem.</p>
+      <div class="confirm-actions">
+        <button id="confirmCancelButton" type="button" class="ghost-btn">Batal</button>
+        <button id="confirmOkButton" type="button" class="danger-btn">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/theme.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
