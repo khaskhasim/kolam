@@ -24,6 +24,7 @@ const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const ADMIN_COOKIE_NAME = 'iotpond_admin_session';
+const ADMIN_COOKIE_SECURE = process.env.ADMIN_COOKIE_SECURE || 'auto';
 const DEVICE_ONLINE_WINDOW_MS = 10 * 60 * 1000;
 const JAKARTA_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 const adminSessions = new Map();
@@ -32,6 +33,7 @@ const adminSessions = new Map();
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: false }));
+app.set('trust proxy', true);
 
 function pruneAdminSessions() {
     const now = Date.now();
@@ -54,7 +56,20 @@ function parseCookies(cookieHeader = '') {
         }, {});
 }
 
-function setAdminCookie(res, token, expiresAt) {
+function shouldUseSecureCookie(req) {
+    const mode = String(ADMIN_COOKIE_SECURE).trim().toLowerCase();
+    if (['1', 'true', 'yes', 'on'].includes(mode)) {
+        return true;
+    }
+
+    if (['0', 'false', 'no', 'off'].includes(mode)) {
+        return false;
+    }
+
+    return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
+
+function setAdminCookie(req, res, token, expiresAt) {
     const parts = [
         `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
         'HttpOnly',
@@ -63,14 +78,14 @@ function setAdminCookie(res, token, expiresAt) {
         `Expires=${new Date(expiresAt).toUTCString()}`
     ];
 
-    if (process.env.NODE_ENV === 'production') {
+    if (shouldUseSecureCookie(req)) {
         parts.push('Secure');
     }
 
     res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-function clearAdminCookie(res) {
+function clearAdminCookie(req, res) {
     const parts = [
         `${ADMIN_COOKIE_NAME}=`,
         'HttpOnly',
@@ -79,7 +94,7 @@ function clearAdminCookie(res) {
         'Expires=Thu, 01 Jan 1970 00:00:00 GMT'
     ];
 
-    if (process.env.NODE_ENV === 'production') {
+    if (shouldUseSecureCookie(req)) {
         parts.push('Secure');
     }
 
@@ -343,7 +358,7 @@ app.post('/api/admin/login', (req, res) => {
         expiresAt
     });
 
-    setAdminCookie(res, token, expiresAt);
+    setAdminCookie(req, res, token, expiresAt);
     res.json({
         user: {
             username: ADMIN_USERNAME,
@@ -355,7 +370,7 @@ app.post('/api/admin/login', (req, res) => {
 
 app.post('/api/admin/logout', requireAdmin, (req, res) => {
     adminSessions.delete(req.adminSession.token);
-    clearAdminCookie(res);
+    clearAdminCookie(req, res);
     res.json({ success: true });
 });
 
